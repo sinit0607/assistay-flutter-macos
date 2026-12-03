@@ -1,0 +1,49 @@
+name: Build macOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build
+        run: flutter build macos --release
+
+      - name: Zip the app
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent Assistay.app "$GITHUB_WORKSPACE/Assistay-macos.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Assistay-macos
+          path: Assistay-macos.zip
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="macos-build-${{ github.run_number }}"
+          gh release create "$tag" Assistay-macos.zip \
+            --title "Assistay macOS build ${{ github.run_number }}" \
+            --notes "Unsigned macOS build (Apple Silicon and Intel). Unzip, then right-click Assistay.app → Open the first time (or run: xattr -cr Assistay.app)."

@@ -1,0 +1,12 @@
+# The CMS environment variables the export wrote (can hold secrets).
+.env
+
+# Flutter / Dart build output
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/Flutter/ephemeral/
+**/Pods/
+*.iml
+.idea/
